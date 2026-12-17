@@ -2,6 +2,6 @@
 __pycache__
 *.pyc
 .git
-groceries.json
 grocery-backup.json
 tests
+
