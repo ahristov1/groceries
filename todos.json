@@ -4,5 +4,17 @@
     "name": "Buy groceries",
     "location": "REWE",
     "checked": true
+  },
+  {
+    "id": "fa1cef5062be48a79cb76e229ee634a7",
+    "name": "Test task",
+    "location": "Test location",
+    "checked": false
+  },
+  {
+    "id": "f556965024b749d5be3fa58270ff5741",
+    "name": "Pay electricity bill",
+    "location": "Post office",
+    "checked": false
   }
 ]

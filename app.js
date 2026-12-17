@@ -388,15 +388,15 @@ document.querySelectorAll(".nav-tab").forEach(tab => {
   });
 });
 
-function loadLists() {
-  perform(async () => {
+async function loadLists() {
+  await perform(async () => {
     items = await request("api/groceries");
     loaded = true;
     editingId = null;
     retry.hidden = true;
   });
   
-  perform(async () => {
+  await perform(async () => {
     todos = await request("api/todos");
     loaded = true;
     editingId = null;
