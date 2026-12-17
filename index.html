@@ -20,40 +20,85 @@
         <span class="brand-icon" aria-hidden="true">✳</span>
         <span>little market<span class="brand-dot">.</span></span>
       </a>
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-page="groceries" aria-label="Grocery list page">Groceries</button>
+        <button class="nav-tab" data-page="todos" aria-label="To-do list page">To-Do</button>
+      </div>
       <span class="top-label"><span></span> YOUR EVERYDAY LIST</span>
     </header>
 
-    <section class="intro">
-      <div class="eyebrow"><span></span> A LITTLE MORE ORGANIZED</div>
-      <h1>Good food starts<br>with a <em>good list.</em></h1>
-      <p>All the little things you need, in one happy place.</p>
+    <section id="groceries-page" class="page active">
+      <section class="intro">
+        <div class="eyebrow"><span></span> A LITTLE MORE ORGANIZED</div>
+        <h1>Good food starts<br>with a <em>good list.</em></h1>
+        <p>All the little things you need, in one happy place.</p>
+      </section>
+
+      <section class="list-card" aria-labelledby="list-title">
+        <div class="card-header">
+          <div>
+            <div class="section-label">THE ESSENTIALS</div>
+            <h2 id="list-title">My grocery list <span aria-hidden="true">✳</span></h2>
+          </div>
+          <div class="count-pill" id="count">0 items</div>
+        </div>
+        <form id="add-form" class="add-form">
+          <label class="sr-only" for="grocery-input">Add a grocery item</label>
+          <span class="input-icon" aria-hidden="true">＋</span>
+          <input id="grocery-input" name="name" maxlength="120" placeholder="Add something to your list..." autocomplete="off" required>
+          <button class="add-button" type="submit"><span>Add item</span><span aria-hidden="true">↗</span></button>
+        </form>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+        <button id="retry" class="retry-button" type="button" hidden>Try loading the list again</button>
+        <div class="list-heading"><span>YOUR ITEMS</span><span id="progress"></span></div>
+        <ul id="grocery-list" class="grocery-list" aria-label="Grocery items"></ul>
+        <div id="empty-state" class="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">🧺</div>
+          <strong>Your list is looking a little light</strong>
+          <p>Add your first item above and let's get shopping.</p>
+        </div>
+        <div class="card-footer"><span>✦ &nbsp; A little planning goes a long way.</span><span>MADE FOR EVERYDAY</span></div>
+      </section>
     </section>
 
-    <section class="list-card" aria-labelledby="list-title">
-      <div class="card-header">
-        <div>
-          <div class="section-label">THE ESSENTIALS</div>
-          <h2 id="list-title">My grocery list <span aria-hidden="true">✳</span></h2>
+    <section id="todos-page" class="page">
+      <section class="intro">
+        <div class="eyebrow"><span></span> STAY ON TOP OF THINGS</div>
+        <h1>Your tasks,<br><em>organized.</em></h1>
+        <p>Keep track of everything you need to do, and where to do it.</p>
+      </section>
+
+      <section class="list-card" aria-labelledby="todo-title">
+        <div class="card-header">
+          <div>
+            <div class="section-label">YOUR TASKS</div>
+            <h2 id="todo-title">My to-do list <span aria-hidden="true">✳</span></h2>
+          </div>
+          <div class="count-pill" id="todo-count">0 items</div>
         </div>
-        <div class="count-pill" id="count">0 items</div>
-      </div>
-      <form id="add-form" class="add-form">
-        <label class="sr-only" for="grocery-input">Add a grocery item</label>
-        <span class="input-icon" aria-hidden="true">＋</span>
-        <input id="grocery-input" name="name" maxlength="120" placeholder="Add something to your list..." autocomplete="off" required>
-        <button class="add-button" type="submit"><span>Add item</span><span aria-hidden="true">↗</span></button>
-      </form>
-      <p id="message" class="message" role="status" aria-live="polite"></p>
-      <button id="retry" class="retry-button" type="button" hidden>Try loading the list again</button>
-      <div class="list-heading"><span>YOUR ITEMS</span><span id="progress"></span></div>
-      <ul id="grocery-list" class="grocery-list" aria-label="Grocery items"></ul>
-      <div id="empty-state" class="empty-state" hidden>
-        <div class="empty-icon" aria-hidden="true">🧺</div>
-        <strong>Your list is looking a little light</strong>
-        <p>Add your first item above and let’s get shopping.</p>
-      </div>
-      <div class="card-footer"><span>✦ &nbsp; A little planning goes a long way.</span><span>MADE FOR EVERYDAY</span></div>
+        <form id="todo-add-form" class="add-form">
+          <label class="sr-only" for="todo-input">Add a to-do item</label>
+          <span class="input-icon" aria-hidden="true">＋</span>
+          <input id="todo-input" name="name" maxlength="120" placeholder="Add a task..." autocomplete="off" required>
+          <button class="add-button" type="submit"><span>Add task</span><span aria-hidden="true">↗</span></button>
+        </form>
+        <div class="location-container" id="location-container" hidden>
+          <label for="todo-location" class="location-label">Where:</label>
+          <input id="todo-location" name="location" maxlength="80" placeholder="e.g., DM, LIDL, Bank..." autocomplete="off" class="location-input">
+        </div>
+        <p id="todo-message" class="message" role="status" aria-live="polite"></p>
+        <button id="todo-retry" class="retry-button" type="button" hidden>Try loading the list again</button>
+        <div class="list-heading"><span>YOUR TASKS</span><span id="todo-progress"></span></div>
+        <ul id="todo-list" class="grocery-list" aria-label="To-do items"></ul>
+        <div id="todo-empty-state" class="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">📋</div>
+          <strong>No tasks yet</strong>
+          <p>Add a task above and start organizing your day.</p>
+        </div>
+        <div class="card-footer"><span>✦ &nbsp; One step at a time.</span><span>MADE FOR EVERYDAY</span></div>
+      </section>
     </section>
+
     <footer>Made for good food &amp; good days. <span>♥</span></footer>
   </main>
 </body>

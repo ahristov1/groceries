@@ -6,10 +6,24 @@ const progress = document.querySelector("#progress");
 const emptyState = document.querySelector("#empty-state");
 const message = document.querySelector("#message");
 const retry = document.querySelector("#retry");
+
+const todoForm = document.querySelector("#todo-add-form");
+const todoInput = document.querySelector("#todo-input");
+const todoLocationInput = document.querySelector("#todo-location");
+const todoLocationContainer = document.querySelector("#location-container");
+const todoList = document.querySelector("#todo-list");
+const todoCount = document.querySelector("#todo-count");
+const todoProgress = document.querySelector("#todo-progress");
+const todoEmptyState = document.querySelector("#todo-empty-state");
+const todoMessage = document.querySelector("#todo-message");
+const todoRetry = document.querySelector("#todo-retry");
+
 let items = [];
+let todos = [];
 let busy = false;
 let loaded = false;
 let editingId = null;
+let currentPage = "groceries";
 
 const icons = {
   edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>',
@@ -55,7 +69,7 @@ function render() {
     checkbox.setAttribute("aria-label", `Mark ${item.name} as ${item.checked ? "not picked up" : "picked up"}`);
     row.append(checkbox);
 
-    if (editingId === item.id) {
+    if (editingId === item.id && currentPage === "groceries") {
       const edit = document.createElement("input");
       edit.className = "item-edit";
       edit.value = item.name;
@@ -71,7 +85,7 @@ function render() {
 
     const actions = document.createElement("div");
     actions.className = "item-actions";
-    if (editingId === item.id) {
+    if (editingId === item.id && currentPage === "groceries") {
       actions.append(makeButton("save", "Save changes"), makeButton("cancel", "Cancel editing"));
     } else {
       actions.append(makeButton("edit", `Edit ${item.name}`), makeButton("delete", `Delete ${item.name}`));
@@ -82,25 +96,99 @@ function render() {
   setBusy(busy);
 }
 
+function renderTodos() {
+  todoList.replaceChildren();
+  todoCount.textContent = `${todos.length} ${todos.length === 1 ? "task" : "tasks"}`;
+  const checked = todos.filter(item => item.checked).length;
+  todoProgress.textContent = todos.length ? `${checked} of ${todos.length} done` : "";
+  todoEmptyState.hidden = todos.length > 0;
+  for (const item of todos) {
+    const row = document.createElement("li");
+    row.className = `todo-item${item.checked ? " done" : ""}`;
+    row.dataset.id = item.id;
+    
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = item.checked;
+    checkbox.setAttribute("aria-label", `Mark ${item.name} as ${item.checked ? "not done" : "done"}`);
+    row.append(checkbox);
+
+    const content = document.createElement("div");
+    content.className = "todo-item-content";
+    
+    if (editingId === item.id && currentPage === "todos") {
+      const edit = document.createElement("input");
+      edit.className = "item-edit";
+      edit.value = item.name;
+      edit.maxLength = 120;
+      edit.setAttribute("aria-label", "Edit task");
+      content.append(edit);
+      
+      const locationEdit = document.createElement("input");
+      locationEdit.className = "item-edit location-edit";
+      locationEdit.value = item.location || "";
+      locationEdit.maxLength = 80;
+      locationEdit.setAttribute("aria-label", "Edit location");
+      locationEdit.placeholder = "e.g., DM, LIDL, Bank...";
+      content.append(locationEdit);
+    } else {
+      const nameEl = document.createElement("div");
+      nameEl.className = "todo-item-main";
+      
+      const name = document.createElement("span");
+      name.className = "item-name";
+      name.textContent = item.name;
+      nameEl.append(name);
+      content.append(nameEl);
+      
+      if (item.location) {
+        const location = document.createElement("div");
+        location.className = "todo-item-location";
+        location.textContent = `📍 ${item.location}`;
+        content.append(location);
+      }
+    }
+    row.append(content);
+
+    const actions = document.createElement("div");
+    actions.className = "item-actions";
+    if (editingId === item.id && currentPage === "todos") {
+      actions.append(makeButton("save", "Save changes"), makeButton("cancel", "Cancel editing"));
+    } else {
+      actions.append(makeButton("edit", `Edit ${item.name}`), makeButton("delete", `Delete ${item.name}`));
+    }
+    row.append(actions);
+    todoList.append(row);
+  }
+  setBusy(busy);
+}
+
 function setBusy(value) {
   busy = value;
   form.querySelectorAll("button, input").forEach(control => { control.disabled = value || !loaded; });
   list.querySelectorAll("button, input").forEach(control => { control.disabled = value || !loaded; });
   retry.disabled = value;
+  
+  todoForm.querySelectorAll("button, input").forEach(control => { control.disabled = value || !loaded; });
+  todoList.querySelectorAll("button, input").forEach(control => { control.disabled = value || !loaded; });
+  todoRetry.disabled = value;
 }
 
-async function perform(action) {
+async function perform(action, isTodo = false) {
   if (busy) return false;
   setBusy(true);
-  message.textContent = "";
+  const msg = isTodo ? todoMessage : message;
+  msg.textContent = "";
   try {
     await action();
-    render();
+    if (isTodo) renderTodos();
+    else render();
     return true;
   } catch (error) {
     loaded = false;
-    message.textContent = `${error.message || "Could not connect to the server."} Please load the list again before continuing.`;
-    retry.hidden = false;
+    msg.textContent = `${error.message || "Could not connect to the server."} Please load the list again before continuing.`;
+    const retryBtn = isTodo ? todoRetry : retry;
+    retryBtn.hidden = false;
     return false;
   } finally {
     setBusy(false);
@@ -188,14 +276,150 @@ list.addEventListener("keydown", event => {
   }
 });
 
-function loadList() {
+// TO-DO LIST FUNCTIONALITY
+todoInput.addEventListener("focus", () => {
+  todoLocationContainer.hidden = false;
+});
+
+todoForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const name = todoInput.value.trim();
+  if (!name) {
+    todoMessage.textContent = "Please enter a task.";
+    todoInput.focus();
+    return;
+  }
+  const location = todoLocationInput.value.trim();
+  const added = await perform(async () => {
+    const item = await request("api/todos", { method: "POST", body: JSON.stringify({ name, location }) });
+    todos.push(item);
+  }, true);
+  if (added) {
+    todoInput.value = "";
+    todoLocationInput.value = "";
+    todoLocationContainer.hidden = true;
+    todoInput.focus();
+  }
+});
+
+todoList.addEventListener("change", event => {
+  if (event.target.type !== "checkbox") return;
+  const row = event.target.closest(".todo-item");
+  const item = todos.find(entry => entry.id === row.dataset.id);
+  const checked = event.target.checked;
+  perform(async () => {
+    const updated = await request(`api/todos/${item.id}`, { method: "PATCH", body: JSON.stringify({ checked }) });
+    Object.assign(item, updated);
+  }, true).then(success => { if (!success) event.target.checked = item.checked; });
+});
+
+todoList.addEventListener("click", event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button || busy) return;
+  const row = button.closest(".todo-item");
+  const item = todos.find(entry => entry.id === row.dataset.id);
+  const action = button.dataset.action;
+  if (action === "edit") {
+    editingId = item.id;
+    renderTodos();
+    const edit = todoList.querySelector(".item-edit");
+    edit.focus();
+    edit.select();
+  } else if (action === "cancel") {
+    editingId = null;
+    renderTodos();
+  } else if (action === "save") {
+    saveTodoEdit(row, item);
+  } else if (action === "delete") {
+    perform(async () => {
+      await request(`api/todos/${item.id}`, { method: "DELETE" });
+      todos = todos.filter(entry => entry.id !== item.id);
+    }, true);
+  }
+});
+
+function saveTodoEdit(row, item) {
+  const edit = row.querySelector(".item-edit");
+  const locationEdit = row.querySelector(".location-edit");
+  const name = edit.value.trim();
+  if (!name) {
+    todoMessage.textContent = "Please enter a task.";
+    edit.focus();
+    return;
+  }
+  const location = locationEdit.value.trim();
+  perform(async () => {
+    const updated = await request(`api/todos/${item.id}`, { method: "PATCH", body: JSON.stringify({ name, location }) });
+    Object.assign(item, updated);
+    editingId = null;
+  }, true);
+}
+
+todoList.addEventListener("keydown", event => {
+  if (!event.target.classList.contains("item-edit")) return;
+  if (event.key === "Enter") {
+    event.preventDefault();
+    const row = event.target.closest(".todo-item");
+    saveTodoEdit(row, todos.find(item => item.id === row.dataset.id));
+  } else if (event.key === "Escape") {
+    editingId = null;
+    renderTodos();
+  }
+});
+
+// PAGE NAVIGATION
+document.querySelectorAll(".nav-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    const page = tab.dataset.page;
+    currentPage = page;
+    editingId = null;
+    
+    document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.getElementById(`${page}-page`).classList.add("active");
+    
+    if (page === "groceries") {
+      render();
+    } else {
+      renderTodos();
+    }
+  });
+});
+
+function loadLists() {
   perform(async () => {
     items = await request("api/groceries");
     loaded = true;
     editingId = null;
     retry.hidden = true;
   });
+  
+  perform(async () => {
+    todos = await request("api/todos");
+    loaded = true;
+    editingId = null;
+    todoRetry.hidden = true;
+  }, true);
 }
 
-retry.addEventListener("click", loadList);
-loadList();
+retry.addEventListener("click", () => {
+  perform(async () => {
+    items = await request("api/groceries");
+    loaded = true;
+    editingId = null;
+    retry.hidden = true;
+  });
+});
+
+todoRetry.addEventListener("click", () => {
+  perform(async () => {
+    todos = await request("api/todos");
+    loaded = true;
+    editingId = null;
+    todoRetry.hidden = true;
+  }, true);
+});
+
+loadLists();
